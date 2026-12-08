@@ -25,6 +25,7 @@ interface RunExperimentViewProps {
   onSaveNewRun: (data: ExperimentRunData) => void;
   onUpdateActiveRun: (data: ExperimentRunData) => void;
   onNavigateToDashboard: () => void;
+  embedded?: boolean;
 }
 
 const parseCasesFromData = (data: any): PrivacyCase[] => {
@@ -59,6 +60,7 @@ export const RunExperimentView: React.FC<RunExperimentViewProps> = ({
   onSaveNewRun,
   onUpdateActiveRun,
   onNavigateToDashboard,
+  embedded = false,
 }) => {
   const availableCases = React.useMemo(() => {
     if (corpusData && Array.isArray((corpusData as any).per_record_results) && (corpusData as any).per_record_results.length > 0) {
@@ -182,15 +184,17 @@ export const RunExperimentView: React.FC<RunExperimentViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
-      <Header
-        icon={<Play className="w-4 h-4 stroke-[1.75]" />}
-        title="Benchmark Experiment Runner"
-        subtitle="Configure and execute reproducible comparative evaluations across all five privacy methods using verified dataset cases."
-        badgeText="Experimental Pipeline"
-      />
-
-      <DatasetBanner report={currentData.dataset_validation} />
+    <div className="space-y-6">
+      {!embedded && (
+        <>
+          <Header
+            title="Benchmark Experiment Runner"
+            subtitle="Configure and execute reproducible comparative evaluations across all five privacy methods using verified dataset cases."
+            metaText="Experimental Pipeline"
+          />
+          <DatasetBanner report={currentData.dataset_validation} />
+        </>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Configuration Form */}

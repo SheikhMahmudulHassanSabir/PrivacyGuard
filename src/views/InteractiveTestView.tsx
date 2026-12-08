@@ -26,7 +26,9 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-export const InteractiveTestView: React.FC = () => {
+export const InteractiveTestView: React.FC<{ embedded?: boolean }> = ({
+  embedded = false,
+}) => {
   // Detector configuration
   const [useRegex, setUseRegex] = useState<boolean>(true);
   const [useNer, setUseNer] = useState<boolean>(true);
@@ -142,13 +144,14 @@ export const InteractiveTestView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
-      <Header
-        icon={<FlaskConical className="w-4 h-4 stroke-[1.75]" />}
-        title="Interactive Privacy Protection Test"
-        subtitle="Test individual text inputs live across all five privacy methods using the multi-stage Hybrid Detector."
-        badgeText="Real-Time Testing"
-      />
+    <div className="space-y-6">
+      {!embedded && (
+        <Header
+          title="Interactive Detector & Span Inspector"
+          subtitle="Test individual text inputs live across all five privacy methods using the multi-stage Hybrid Detector."
+          metaText="Real-Time Testing"
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Detector Configuration Sidebar */}

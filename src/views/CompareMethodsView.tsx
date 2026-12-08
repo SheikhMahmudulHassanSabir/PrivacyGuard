@@ -78,7 +78,9 @@ const SCENARIO_PRESETS = [
   },
 ];
 
-export const CompareMethodsView: React.FC = () => {
+export const CompareMethodsView: React.FC<{ embedded?: boolean }> = ({
+  embedded = false,
+}) => {
   const [activePreset, setActivePreset] = useState<string>('healthcare');
   const [context, setContext] = useState<string>(SCENARIO_PRESETS[0].context);
   const [query, setQuery] = useState<string>(SCENARIO_PRESETS[0].query);
@@ -205,13 +207,14 @@ export const CompareMethodsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
-      <Header
-        icon={<Scale className="w-4 h-4 stroke-[1.75]" />}
-        title="Side-by-Side Method Comparison"
-        subtitle="Compare how all five privacy paradigms transform or audit the exact same input case under configurable contextual constraints."
-        badgeText="Multi-Method Diff Engine"
-      />
+    <div className="space-y-6">
+      {!embedded && (
+        <Header
+          title="Live Side-by-Side Comparison"
+          subtitle="Compare how all five privacy paradigms transform or audit the exact same input case under configurable contextual constraints."
+          metaText="Multi-Method Diff Engine"
+        />
+      )}
 
       {/* Scenario Preset Selector Bar */}
       <div className="bg-neutral-50 border border-neutral-200 p-4 flex flex-wrap items-center justify-between gap-3">

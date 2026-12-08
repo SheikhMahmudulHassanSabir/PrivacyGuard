@@ -1,28 +1,38 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import initialRunData from './data/latest_run.json';
 import { ExperimentRunData } from './types/privacy';
 import { safeLoadStorage, safeSaveStorage } from './lib/exportUtils';
 import { OverviewView } from './views/OverviewView';
-import { InteractiveTestView } from './views/InteractiveTestView';
-import { CompareMethodsView } from './views/CompareMethodsView';
-import { RunExperimentView } from './views/RunExperimentView';
-import { ResultsDashboardView } from './views/ResultsDashboardView';
-import {
-  Shield,
-  FlaskConical,
-  Scale,
-  Play,
-  BarChart3,
-  Plus,
-  Menu,
-  X,
-} from 'lucide-react';
+import { MethodComparisonView } from './views/MethodComparisonView';
+import { PerformanceAnalysisView } from './views/PerformanceAnalysisView';
+import { MethodologyView } from './views/MethodologyView';
+import { Shield, Menu, X, Sun, Moon } from 'lucide-react';
 
 const STORAGE_RUNS_KEY = 'privacyguard_saved_runs_v2';
 const STORAGE_ACTIVE_ID_KEY = 'privacyguard_active_run_id_v2';
+const STORAGE_THEME_KEY = 'privacyguard_theme';
+
+type SectionId = 'overview' | 'comparison' | 'analysis' | 'methodology';
+
+const NAV_ITEMS: Array<{ id: SectionId; label: string }> = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'comparison', label: 'Method Comparison' },
+  { id: 'analysis', label: 'Performance Analysis' },
+  { id: 'methodology', label: 'Methodology' },
+];
+
+function getInitialSection(): SectionId {
+  if (typeof window !== 'undefined') {
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    if (hash === 'comparison' || hash === 'analysis' || hash === 'methodology') {
+      return hash;
+    }
+  }
+  return 'overview';
+}
 
 export function App() {
-  const [activeView, setActiveView] = useState<string>('overview');
+  const [activeView, setActiveView] = useState<SectionId>(getInitialSection);
   const [savedRuns, setSavedRuns] = useState<ExperimentRunData[]>(() => {
     const baseline = initialRunData as unknown as ExperimentRunData;
     const stored = safeLoadStorage<ExperimentRunData[]>(STORAGE_RUNS_KEY, []);
@@ -49,19 +59,57 @@ export function App() {
   });
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = window.localStorage.getItem(STORAGE_THEME_KEY);
+        if (stored === 'dark' || stored === 'light') return stored;
+      } catch {
+        // ignore storage access issues
+      }
+      if (document.documentElement.classList.contains('dark')) return 'dark';
+    }
+    return 'light';
+  });
 
-  const navItems = [
-    { id: 'overview', label: 'Overview', icon: Shield },
-    { id: 'test', label: 'Interactive Test', icon: FlaskConical },
-    { id: 'compare', label: 'Compare', icon: Scale },
-    { id: 'experiment', label: 'Experiment', icon: Play },
-    { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-  ];
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem(STORAGE_THEME_KEY, theme);
+    } catch {
+      // ignore storage access issues
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveView(getInitialSection());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const handleNavigate = (viewId: string) => {
-    setActiveView(viewId);
+    const target: SectionId =
+      viewId === 'comparison' || viewId === 'analysis' || viewId === 'methodology'
+        ? viewId
+        : 'overview';
+    setActiveView(target);
     setIsMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `#${target}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleSaveNewRun = (newRun: ExperimentRunData) => {
@@ -71,7 +119,6 @@ export function App() {
         (r) => r?.run_metadata?.run_id !== newRun.run_metadata?.run_id
       );
       const updated = [newRun, ...filtered].slice(0, 6);
-      // Persist lightweight run summaries if full payload exceeds storage quota
       if (!safeSaveStorage(STORAGE_RUNS_KEY, updated)) {
         safeSaveStorage(STORAGE_RUNS_KEY, [newRun]);
       }
@@ -86,63 +133,77 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-neutral-950 flex flex-col font-sans">
-      {/* Three-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Zone 1: Single-element Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => handleNavigate('overview')}
-            className="flex items-center gap-2.5 text-base font-bold tracking-tight text-neutral-950 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-black dark:text-neutral-100 flex flex-col font-sans transition-colors duration-150">
+      {/* Simplified Top Navigation Bar */}
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-black/95 backdrop-blur-sm border-b border-slate-200 dark:border-neutral-800 transition-colors duration-150">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+          <a
+            href="#overview"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavigate('overview');
+            }}
+            className="flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-white rounded"
           >
-            <Shield className="w-5 h-5 text-neutral-950 stroke-[2]" />
+            <Shield className="w-4 h-4 text-slate-900 dark:text-white stroke-[2]" />
             <span>PrivacyGuard</span>
-          </button>
+          </a>
 
-          {/* Zone 2: Desktop Navigation Links */}
+          {/* Desktop 4-Section Navigation */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-6 overflow-x-auto h-full"
+            className="hidden md:flex items-center gap-6 h-full"
           >
-            {navItems.map((item) => {
-              const Icon = item.icon;
+            {NAV_ITEMS.map((item) => {
               const isActive = activeView === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
+                  href={`#${item.id}`}
                   aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleNavigate(item.id)}
-                  className={`h-full inline-flex items-center gap-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer focus-visible:outline-none ${
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNavigate(item.id);
+                  }}
+                  className={`h-full inline-flex items-center text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-white ${
                     isActive
-                      ? 'border-neutral-950 text-neutral-950'
-                      : 'border-transparent text-neutral-500 hover:text-neutral-950'
+                      ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-neutral-400 dark:hover:text-white'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0 stroke-[1.75]" />
-                  <span>{item.label}</span>
-                </button>
+                  {item.label}
+                </a>
               );
             })}
           </nav>
 
-          {/* Zone 3: Primary Action & Mobile Hamburger */}
+          {/* Top-Right Theme Toggle & Mobile Hamburger */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => handleNavigate('experiment')}
-              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-neutral-950 hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={theme === 'dark'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-xs font-medium text-slate-700 dark:text-neutral-200 hover:border-slate-400 dark:hover:border-neutral-600 hover:text-slate-950 dark:hover:text-white transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-white"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2]" />
-              <span>New Benchmark</span>
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 stroke-[1.75]" />
+                  <span className="hidden sm:inline">Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 stroke-[1.75]" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
+              )}
             </button>
 
-            {/* Mobile Hamburger Toggle Button */}
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden inline-flex items-center justify-center p-2 rounded text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 transition-colors cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center p-2 rounded text-slate-700 dark:text-neutral-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-white transition-colors cursor-pointer"
               aria-expanded={isMobileMenuOpen}
               aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             >
@@ -155,89 +216,73 @@ export function App() {
           </div>
         </div>
 
-        {/* Mobile Dropdown Navigation Menu */}
+        {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-neutral-200 bg-white px-4 pt-2 pb-4 space-y-2 shadow-lg animate-in slide-in-from-top-2">
+          <div className="md:hidden border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-black px-4 py-3">
             <nav aria-label="Mobile Navigation" className="flex flex-col space-y-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
+              {NAV_ITEMS.map((item) => {
                 const isActive = activeView === item.id;
                 return (
-                  <button
+                  <a
                     key={item.id}
-                    type="button"
+                    href={`#${item.id}`}
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => handleNavigate(item.id)}
-                    className={`flex items-center gap-3 w-full px-3 py-2.5 rounded text-xs font-semibold transition-colors cursor-pointer ${
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNavigate(item.id);
+                    }}
+                    className={`w-full px-3 py-2 rounded text-xs font-medium transition-colors ${
                       isActive
-                        ? 'bg-neutral-950 text-white'
-                        : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-black font-semibold'
+                        : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-900 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Icon
-                      className={`w-4 h-4 shrink-0 stroke-[1.75] ${
-                        isActive ? 'text-white' : 'text-neutral-600'
-                      }`}
-                    />
-                    <span>{item.label}</span>
-                  </button>
+                    {item.label}
+                  </a>
                 );
               })}
             </nav>
-
-            <div className="pt-2 border-t border-neutral-100">
-              <button
-                type="button"
-                onClick={() => handleNavigate('experiment')}
-                className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-white bg-neutral-950 hover:bg-neutral-800 transition-colors rounded cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[2]" />
-                <span>New Benchmark</span>
-              </button>
-            </div>
           </div>
         )}
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeView === 'overview' && (
           <OverviewView
             experimentData={currentRunData}
             onNavigate={handleNavigate}
           />
         )}
-        {activeView === 'test' && <InteractiveTestView />}
-        {activeView === 'compare' && <CompareMethodsView />}
-        {activeView === 'experiment' && (
-          <RunExperimentView
+        {activeView === 'comparison' && (
+          <MethodComparisonView experimentData={currentRunData} />
+        )}
+        {activeView === 'analysis' && (
+          <PerformanceAnalysisView
             corpusData={initialRunData as any}
-            currentData={currentRunData}
+            experimentData={currentRunData}
             savedRuns={savedRuns}
             onSaveNewRun={handleSaveNewRun}
             onUpdateActiveRun={handleUpdateActiveRun}
-            onNavigateToDashboard={() => handleNavigate('dashboard')}
           />
         )}
-        {activeView === 'dashboard' && (
-          <ResultsDashboardView experimentData={currentRunData} />
+        {activeView === 'methodology' && (
+          <MethodologyView experimentData={currentRunData} />
         )}
       </main>
 
-      {/* Minimalist Monochrome Footer */}
-      <footer className="border-t border-neutral-200 bg-white py-6 text-xs text-neutral-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-neutral-700">
-            <Shield className="w-3.5 h-3.5 text-neutral-950 stroke-[2]" />
-            <span className="font-semibold text-neutral-950">PrivacyGuard Framework</span>
-            <span aria-hidden="true">·</span>
-            <span>Research Benchmark Edition</span>
-          </div>
-          <div className="flex items-center gap-2 font-mono text-neutral-500">
-            <span>4,434 Annotated Cases</span>
-            <span aria-hidden="true">·</span>
-            <span>5 Privacy Paradigms</span>
-          </div>
+      {/* Simplified Academic Footer */}
+      <footer className="border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-black py-5 text-xs text-slate-600 dark:text-neutral-400 transition-colors duration-150">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
+          <span>PrivacyGuard · Context-Aware PII Protection Benchmark</span>
+          <a
+            href="https://github.com/SheikhMahmudulHassanSabir/PrivacyGuard"
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-slate-700 dark:text-neutral-300 hover:text-slate-950 dark:hover:text-white underline"
+          >
+            GitHub Repository
+          </a>
         </div>
       </footer>
     </div>
