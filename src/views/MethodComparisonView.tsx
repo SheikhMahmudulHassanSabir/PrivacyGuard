@@ -15,6 +15,7 @@ type SortField =
   | 'leakage_rate'
   | 'utility_score'
   | 'context_accuracy'
+  | 'detector_f1'
   | 'median_latency_ms';
 
 type SortDirection = 'asc' | 'desc';
@@ -29,6 +30,8 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
 
   const meta = experimentData?.run_metadata;
   const methods = experimentData?.method_metrics || [];
+  const detOverall = experimentData?.detector_benchmark?.overall;
+  const detOverallF1 = detOverall?.f1 ?? 0;
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(methods.map((m) => m.category).filter(Boolean)));
@@ -40,7 +43,11 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
       setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
       setSortField(field);
-      if (field === 'utility_score' || field === 'context_accuracy') {
+      if (
+        field === 'utility_score' ||
+        field === 'context_accuracy' ||
+        field === 'detector_f1'
+      ) {
         setSortDir('desc');
       } else {
         setSortDir('asc');
@@ -62,6 +69,10 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
         );
       } else if (sortField === 'category') {
         cmp = (a.category || '').localeCompare(b.category || '');
+      } else if (sortField === 'detector_f1') {
+        const av = Number(a.detector_f1 ?? detOverallF1);
+        const bv = Number(b.detector_f1 ?? detOverallF1);
+        cmp = av - bv;
       } else {
         const av = Number(a[sortField] ?? 0);
         const bv = Number(b[sortField] ?? 0);
@@ -69,7 +80,7 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [methods, selectedCategory, sortField, sortDir]);
+  }, [methods, selectedCategory, sortField, sortDir, detOverallF1]);
 
   const renderSortIcon = (field: SortField) => {
     if (sortField !== field) {
@@ -91,8 +102,9 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
     const leakPct = ((m.leakage_rate ?? 0) * 100).toFixed(1);
     const utilStr = (m.utility_score ?? 0).toFixed(3);
     const ctxPct = ((m.context_accuracy ?? 0) * 100).toFixed(1);
+    const f1Str = (m.detector_f1 ?? detOverallF1).toFixed(3);
     const latStr = (m.median_latency_ms ?? 0).toFixed(2);
-    return { leakPct, utilStr, ctxPct, latStr };
+    return { leakPct, utilStr, ctxPct, f1Str, latStr };
   };
 
   return (
@@ -188,6 +200,7 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
                 <option value="leakage_rate:desc">Leakage Rate (High → Low)</option>
                 <option value="utility_score:desc">Utility Score (High → Low)</option>
                 <option value="context_accuracy:desc">Context Accuracy (High → Low)</option>
+                <option value="detector_f1:desc">F1 Score (High → Low)</option>
                 <option value="median_latency_ms:asc">Median Latency (Fast → Slow)</option>
                 <option value="method_name:asc">Method (A → Z)</option>
               </select>
@@ -255,6 +268,17 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
                       {renderSortIcon('context_accuracy')}
                     </button>
                   </th>
+                  <th scope="col" aria-sort={getAriaSort('detector_f1')} className="py-3 px-4 font-semibold text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('detector_f1')}
+                      className="inline-flex items-center justify-end gap-1.5 ml-auto hover:text-slate-950 dark:hover:text-white cursor-pointer focus-visible:outline-none focus-visible:underline"
+                      title="Shared Hybrid Detector F1 score (harmonic mean of detection precision and recall, higher is better)"
+                    >
+                      <span>F1 Score (↑)</span>
+                      {renderSortIcon('detector_f1')}
+                    </button>
+                  </th>
                   <th scope="col" aria-sort={getAriaSort('median_latency_ms')} className="py-3 px-4 font-semibold text-right">
                     <button
                       type="button"
@@ -270,7 +294,7 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-neutral-800 tabular-nums">
                 {filteredAndSorted.map((m) => {
-                  const { leakPct, utilStr, ctxPct, latStr } = formatMetricDirection(m);
+                  const { leakPct, utilStr, ctxPct, f1Str, latStr } = formatMetricDirection(m);
                   return (
                     <tr
                       key={m.method_name}
@@ -292,6 +316,16 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
                       <td className="py-3.5 px-4 text-right font-mono font-semibold text-slate-900 dark:text-white">
                         {ctxPct}%
                       </td>
+                      <td
+                        className="py-3.5 px-4 text-right font-mono font-semibold text-slate-900 dark:text-white"
+                        title={
+                          detOverall
+                            ? `Shared Detector Precision ${detOverall.precision?.toFixed(3)} · Recall ${detOverall.recall?.toFixed(3)}`
+                            : 'Shared Hybrid Detector F1 score'
+                        }
+                      >
+                        {f1Str}
+                      </td>
                       <td className="py-3.5 px-4 text-right font-mono text-slate-700 dark:text-neutral-300">
                         {latStr} ms
                       </td>
@@ -305,7 +339,7 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
           {/* Mobile Responsive Card View */}
           <div className="md:hidden space-y-3">
             {filteredAndSorted.map((m) => {
-              const { leakPct, utilStr, ctxPct, latStr } = formatMetricDirection(m);
+              const { leakPct, utilStr, ctxPct, f1Str, latStr } = formatMetricDirection(m);
               return (
                 <div
                   key={m.method_name}
@@ -329,6 +363,10 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
                       <dd className="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{ctxPct}%</dd>
                     </div>
                     <div>
+                      <dt className="text-slate-500 dark:text-neutral-400 text-[11px]">F1 Score (↑)</dt>
+                      <dd className="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{f1Str}</dd>
+                    </div>
+                    <div>
                       <dt className="text-slate-500 dark:text-neutral-400 text-[11px]">Median Latency</dt>
                       <dd className="font-mono text-slate-800 dark:text-neutral-200 mt-0.5">{latStr} ms</dd>
                     </div>
@@ -340,7 +378,7 @@ export const MethodComparisonView: React.FC<MethodComparisonViewProps> = ({
 
           {/* Concise Metric Footnote */}
           <p className="text-xs text-slate-600 dark:text-neutral-400 leading-relaxed">
-            All five methods share the same Hybrid Detector baseline (Detector F1 documented in{' '}
+            All five methods share the same Hybrid Detector baseline (F1 Score reflects shared detector Precision/Recall documented in{' '}
             <span className="font-medium text-slate-800 dark:text-neutral-200">Methodology</span>). Case-level leakage incidence and execution success rates appear in{' '}
             <span className="font-medium text-slate-800 dark:text-neutral-200">Performance Analysis</span> and{' '}
             <span className="font-medium text-slate-800 dark:text-neutral-200">Methodology</span>, respectively.

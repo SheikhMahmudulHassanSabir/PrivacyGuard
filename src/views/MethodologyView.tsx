@@ -103,7 +103,7 @@ export const MethodologyView: React.FC<MethodologyViewProps> = ({ experimentData
               <span className="font-mono font-semibold text-slate-900 dark:text-white">{detOverall.precision?.toFixed(3)}</span>, Recall{' '}
               <span className="font-mono font-semibold text-slate-900 dark:text-white">{detOverall.recall?.toFixed(3)}</span>, F1{' '}
               <span className="font-mono font-semibold text-slate-900 dark:text-white">{detOverall.f1?.toFixed(3)}</span>{' '}
-              across {detOverall.total_ground_truth_entities} entities) and is therefore omitted from the primary comparison table.
+              across {detOverall.total_ground_truth_entities} entities).
             </div>
           )}
         </section>
