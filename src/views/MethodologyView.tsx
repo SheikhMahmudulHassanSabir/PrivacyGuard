@@ -241,7 +241,7 @@ export const MethodologyView: React.FC<MethodologyViewProps> = ({ experimentData
               <div>
                 <dt className="text-slate-500 dark:text-neutral-400">Ground-Truth Entities</dt>
                 <dd className="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">
-                  {valRep?.total_entities?.toLocaleString() || '22,226'}
+                  {valRep?.total_entities?.toLocaleString() || '22,162'}
                 </dd>
               </div>
               <div>

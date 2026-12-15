@@ -3,10 +3,11 @@ PRIVACYGUARD UNIFIED DATASET CONVERSION REPORT
 ================================================================================
 Generated for: PrivacyGuard PII Evaluation Framework
 Dataset Files:
-  - Source: raw_cases.csv
+  - Source: raw_cases.csv (preserved unmodified)
   - Unified Evaluation: evaluation_cases.csv
   - Ground-Truth Annotations: annotated_cases.json
   - Schema Specification: dataset_schema.json
+  - Dataset Fingerprint: csv_0f1b1593e511_json_1d6b8d1236b0
 
 --------------------------------------------------------------------------------
 1. RECORD VOLUME & INTEGRITY
@@ -15,7 +16,7 @@ Total Source Records:                   4,434
 Total Records in Unified Dataset:       4,434
 Total Ground-Truth Annotated Records:   4,434
 Dataset Format Constraint:              Single Unified Dataset (No Dataset A/B/C/D)
-Preservation Rate:                      100.0% (Zero records dropped or modified)
+Preservation Rate:                      100.0% (Zero records dropped)
 
 Duplicate Case IDs:                     0
 Missing Case IDs:                       0
@@ -25,64 +26,65 @@ Malformed Records:                      0
 --------------------------------------------------------------------------------
 2. PII DISTRIBUTION & ANNOTATION COVERAGE
 --------------------------------------------------------------------------------
-Cases with PII:                         4,425 (99.80%)
-Cases without PII (Clean Baselines):    9 (0.20%)
-Total Extracted PII Entities:           22,226
-Average Entities per PII Case:          5.02
+Cases with PII:                         4,426 (99.82%)
+Cases without PII (Clean Baselines):    8 (0.18%)
+Total Extracted PII Entities:           22,162
+Average Entities per PII Case:          5.01
 
 Breakdown of Ground-Truth Entity Types:
-  - NAME_STUDENT:                       11,112 (50.0%)
-  - EMAIL:                              3,794 (17.1%)
-  - STREET_ADDRESS:                     3,543 (15.9%)
-  - PHONE_NUM:                          2,439 (11.0%)
-  - USERNAME:                           718 (3.2%)
-  - URL_PERSONAL:                       620 (2.8%)
+  - NAME_STUDENT                        11,023 (49.7%)
+  - EMAIL                               4,005 (18.1%)
+  - STREET_ADDRESS                      3,332 (15.0%)
+  - PHONE_NUM                           2,407 (10.9%)
+  - URL_PERSONAL                        708 (3.2%)
+  - USERNAME                            687 (3.1%)
 
 Offset Accuracy Check:
-  - Exact Character Slice Matches:       22,226 / 22,226 (100.0%)
+  - Exact Character Slice Matches:       22,162 / 22,162 (100.0%)
   - Offset Mismatches:                   0
 
 --------------------------------------------------------------------------------
-3. ANNOTATION VERIFICATION STATUS & MANUAL REVIEW
+3. ANNOTATION VERIFICATION STATUS & REPAIRS
 --------------------------------------------------------------------------------
-Verified Records:                       4,282 (96.57%)
-Records Requiring Manual Review:        152 (3.43%)
+Verified Records:                       4,306 (97.11%)
+Records Requiring Manual Review:        128 (2.89%)
 
-Rationale for 'needs_review' Classification:
-  In 152 records, prompt metadata entries (e.g. malformed email addresses with
-  embedded whitespace or unpunctuated telephone fragments) are present in the
-  unstructured text body but were unannotated or partially spanned in the raw
-  source labels. To preserve scientific rigor and avoid inventing artificial
-  ground-truth annotations, these records are explicitly flagged as 'needs_review'.
-  Evaluation metrics can be computed separately on verified subsets versus full sets.
+Repairs Applied Over Raw Source Labels:
+  - Repaired broken BIO I-* sequences and split multi-token phone/address spans.
+  - Removed substring-collision false positives (stopwords, unrelated words, emails/URLs
+    misclassified as STREET_ADDRESS or NAME_STUDENT, and emails misclassified as USERNAME).
+  - Recovered unannotated profile emails, URLs, usernames, phones, and addresses present in text.
+  - Aligned all entity offsets directly to text[start:end] (fixing 100 double-space drifts)
+    and stripped trailing sentence punctuation, markdown wrappers, and possessive 's.
+  - Flagged records with embedded whitespace in email/URL/username metadata as 'needs_review'.
 
 --------------------------------------------------------------------------------
 4. RISK LEVEL & DOMAIN DISTRIBUTION
 --------------------------------------------------------------------------------
 Risk Levels:
-  - CRITICAL:                           2,774 (62.6%)
-  - HIGH:                               1,523 (34.3%)
-  - MEDIUM:                             119 (2.7%)
-  - LOW:                                9 (0.2%)
-  - NONE:                               9 (0.2%)
+  - CRITICAL:                             3,928 (88.6%)
+  - HIGH:                                 375 (8.5%)
+  - MEDIUM:                               113 (2.5%)
+  - LOW:                                  10 (0.2%)
+  - NONE:                                 8 (0.2%)
 
 Domain Categorization:
-  - general_professional     : 1,469 (33.1%)
-  - healthcare               : 806 (18.2%)
-  - services                 : 594 (13.4%)
-  - technology               : 352 (7.9%)
-  - creative_media           : 288 (6.5%)
-  - corporate_business       : 220 (5.0%)
-  - finance                  : 208 (4.7%)
-  - legal                    : 151 (3.4%)
-  - aviation_transport       : 130 (2.9%)
-  - education                : 127 (2.9%)
-  - science                  : 89 (2.0%)
+  - healthcare                 : 995 (22.4%)
+  - services                   : 963 (21.7%)
+  - creative_media             : 637 (14.4%)
+  - general_professional       : 456 (10.3%)
+  - technology                 : 293 (6.6%)
+  - legal                      : 234 (5.3%)
+  - finance                    : 227 (5.1%)
+  - corporate_business         : 190 (4.3%)
+  - science                    : 161 (3.6%)
+  - aviation_transport         : 151 (3.4%)
+  - education                  : 127 (2.9%)
 
 Format Types:
-  - professional_narrative   : 2,388 (53.9%)
-  - first_person_narrative   : 1,993 (44.9%)
-  - third_person_profile     : 53 (1.2%)
+  - first_person_narrative     : 1,908 (43.0%)
+  - professional_narrative     : 1,655 (37.3%)
+  - third_person_profile       : 871 (19.6%)
 
 --------------------------------------------------------------------------------
 5. VALIDATION ISSUES & INTEGRITY SAFEGUARDS
@@ -90,7 +92,7 @@ Format Types:
   - Source File Integrity: 'raw_cases.csv' remains unmodified and preserved.
   - Zero Records Dropped: All 4,434 records are fully incorporated.
   - Alignment Verification: 100% of entity character offsets [start:end]
-    strictly match text[start:end].
+    strictly match text[start:end] with zero overlapping spans.
   - Single Unified Dataset: Complies with requirement to avoid splitting
     into arbitrary datasets A, B, C, or D.
 ================================================================================

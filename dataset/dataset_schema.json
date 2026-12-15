@@ -121,8 +121,8 @@
     "NONE": "0 PII entities present in the record.",
     "LOW": "Low-sensitivity identifiers only (USERNAME or URL_PERSONAL).",
     "MEDIUM": "Direct personal identifier only (NAME_STUDENT) without physical address or direct contact info.",
-    "HIGH": "Contains direct contact channels (PHONE_NUM, EMAIL) or physical location (STREET_ADDRESS).",
-    "CRITICAL": "Composite identity disclosure: NAME_STUDENT combined with physical address and contact channel (PHONE_NUM or EMAIL)."
+    "HIGH": "Contains direct contact channels (PHONE_NUM, EMAIL) or physical location (STREET_ADDRESS) without NAME_STUDENT.",
+    "CRITICAL": "Composite identity disclosure: NAME_STUDENT combined with physical address or contact channel (PHONE_NUM, EMAIL, or STREET_ADDRESS)."
   },
   "annotation_rules": {
     "strict_offsets": "All entity offsets must precisely align with the original text string.",

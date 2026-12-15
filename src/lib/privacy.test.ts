@@ -32,6 +32,7 @@ import {
   safeSaveStorage,
 } from './exportUtils';
 import { PrivacyCase } from '../types/privacy';
+import latestRunData from '../data/latest_run.json';
 
 test('validateEntitySpan enforces text.slice(start, end) === entity.text and bounds', () => {
   const text = 'Contact Alice Smith at alice@example.com.';
@@ -420,4 +421,42 @@ test('Unified evaluation produces finite non-null standardized metrics for all f
     }
   }
 });
+
+test('Bundled latest_run.json ground-truth entities satisfy strict offset, label, and risk-tier invariants', () => {
+  const records = (latestRunData as any).per_record_results || [];
+  assert.equal(records.length, 50);
+
+  const seenIds = new Set<string>();
+  for (const rec of records) {
+    assert.ok(rec.case_id && !seenIds.has(rec.case_id), `Duplicate or missing case_id: ${rec.case_id}`);
+    seenIds.add(rec.case_id);
+
+    const text: string = rec.context;
+    const entities = rec.ground_truth_entities || [];
+    const sorted = [...entities].sort((a: any, b: any) => a.start - b.start || a.end - b.end);
+
+    let prevEnd = -1;
+    for (const ent of sorted) {
+      assert.ok(ent.start >= 0 && ent.end > ent.start && ent.end <= text.length);
+      assert.equal(text.slice(ent.start, ent.end), ent.text, `Offset mismatch in ${rec.case_id}`);
+      assert.ok(ent.start >= prevEnd, `Overlapping span in ${rec.case_id}`);
+      prevEnd = ent.end;
+
+      if (ent.type === 'NAME_STUDENT') {
+        assert.equal(ent.text.includes('@'), false, `Email mislabeled as NAME_STUDENT: ${ent.text}`);
+        assert.equal(ent.text.includes('http'), false, `URL mislabeled as NAME_STUDENT: ${ent.text}`);
+      }
+      if (ent.type === 'STREET_ADDRESS') {
+        assert.equal(ent.text.includes('@'), false, `Email mislabeled as STREET_ADDRESS: ${ent.text}`);
+        assert.ok(ent.text.trim().split(/\s+/).length >= 2, `Single-word STREET_ADDRESS: ${ent.text}`);
+      }
+    }
+
+    const expectedRisk = classifyCaseRiskTier(
+      entities.map((e: any) => ({ pii_type: e.type }))
+    );
+    assert.equal(rec.risk_level, expectedRisk, `Risk mismatch for ${rec.case_id}`);
+  }
+});
+
 

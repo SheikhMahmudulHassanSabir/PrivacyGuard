@@ -49,13 +49,13 @@ export const DatasetBanner: React.FC<{ report: DatasetValidationReport }> = ({ r
             </strong>{' '}
             cases ·{' '}
             <strong className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
-              {report.total_entities?.toLocaleString() || '22,226'}
+              {report.total_entities?.toLocaleString() || '22,162'}
             </strong>{' '}
             annotated entities
           </span>
         </div>
         <span className="text-slate-600 dark:text-neutral-400 font-mono text-[11px]">
-          Fingerprint: {report.fingerprint || 'csv_e28fb80c1095_json_f4229455a3e3'}
+          Fingerprint: {report.fingerprint || 'csv_0f1b1593e511_json_1d6b8d1236b0'}
         </span>
       </div>
     );

@@ -41,7 +41,7 @@ PrivacyGuard addresses this by running all five methods on a shared detector bas
 
 ```mermaid
 flowchart LR
-    A["Verified Corpus<br/>(4,434 Cases · 22,226 Spans)"] --> B["Stage 1: Hybrid Detector<br/>(Regex + Contextual NER + Optional LLM)"]
+    A["Verified Corpus<br/>(4,434 Cases · 22,162 Spans)"] --> B["Stage 1: Hybrid Detector<br/>(Regex + Contextual NER + Optional LLM)"]
     B --> C["Stage 2: 5 Protection Methods<br/>(PIIvot · PRvL · PII-Bench · PrivacyLens · ConfAIde)"]
     C --> D["Stage 3: Evaluation Engine<br/>(Leakage · Utility · Context Accuracy · Latency)"]
 ```
@@ -68,25 +68,25 @@ flowchart LR
 
 PrivacyGuard uses a verified benchmark corpus with strict character-offset alignment (`text[start:end] == entity.text`). Note that the full corpus contains **4,434 cases**, while the default interactive benchmark run evaluates a **50-case stratified sample** (`random_seed = 42`) across all five risk tiers (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `NONE`).
 
-- **Full Corpus Size:** `4,434` annotated cases (`4,425` with PII, `9` clean baseline cases)
-- **Total Ground-Truth Entities:** `22,226` spans (`0` offset alignment errors)
+- **Full Corpus Size:** `4,434` annotated cases (`4,426` with PII, `8` clean baseline cases)
+- **Total Ground-Truth Entities:** `22,162` spans (`0` offset alignment errors)
 - **Domains Covered:** `11` domains (including Healthcare, Finance, Legal, Education, Technology, and General Professional)
-- **Dataset Fingerprint:** `csv_e28fb80c1095_json_f4229455a3e3`
+- **Dataset Fingerprint:** `csv_0f1b1593e511_json_1d6b8d1236b0`
 
 | PII Category | Ground-Truth Count | Share |
 | :--- | :---: | :---: |
-| `NAME_STUDENT` | 11,112 | 50.0% |
-| `EMAIL` | 3,794 | 17.1% |
-| `STREET_ADDRESS` | 3,543 | 15.9% |
-| `PHONE_NUM` | 2,439 | 11.0% |
-| `USERNAME` | 718 | 3.2% |
-| `URL_PERSONAL` | 620 | 2.8% |
+| `NAME_STUDENT` | 11,023 | 49.7% |
+| `EMAIL` | 4,005 | 18.1% |
+| `STREET_ADDRESS` | 3,332 | 15.0% |
+| `PHONE_NUM` | 2,407 | 10.9% |
+| `URL_PERSONAL` | 708 | 3.2% |
+| `USERNAME` | 687 | 3.1% |
 
 ---
 
 ## Evaluation Metrics & Benchmark Results
 
-All results below come from the active **50-case stratified sample** (`186` ground-truth method-evaluation entities across the sampled records; `124` spans in the detector benchmark subset) stored in `src/data/latest_run.json`.
+All results below come from the active **50-case stratified sample** (`187` ground-truth entity occurrences across the sampled records; `114` unique `(entity, type)` tuples in the detector benchmark) stored in `src/data/latest_run.json`.
 
 ### Metrics Used
 
@@ -99,31 +99,17 @@ All results below come from the active **50-case stratified sample** (`186` grou
 
 | Method | Category | Leakage Rate | Utility Score | Context Accuracy | Median Latency |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **PIIvot** | PII Redaction & Pseudonymization | 14.5% | 0.993 | 70.0% | 0.25 ms |
-| **PRvL** | PII Redaction & Pseudonymization | 14.5% | 0.939 | 64.0% | 0.21 ms |
-| **PII-Bench** | PII Redaction & Pseudonymization | 31.2% | 0.909 | 78.0% | 0.39 ms |
-| **PrivacyLens** | Contextual Privacy Decision & Risk | 29.6% | 0.920 | 84.0% | 0.20 ms |
-| **ConfAIde** | Contextual Privacy Decision & Risk | 27.4% | 0.923 | 78.0% | 0.33 ms |
+| **PIIvot** | PII Redaction & Pseudonymization | 27.8% | 0.995 | 60.0% | 0.29 ms |
+| **PRvL** | PII Redaction & Pseudonymization | 27.8% | 0.947 | 52.0% | 0.24 ms |
+| **PII-Bench** | PII Redaction & Pseudonymization | 48.7% | 0.924 | 74.0% | 0.37 ms |
+| **PrivacyLens** | Contextual Privacy Decision & Risk | 53.5% | 0.942 | 82.0% | 0.23 ms |
+| **ConfAIde** | Contextual Privacy Decision & Risk | 51.3% | 0.944 | 78.0% | 0.25 ms |
 
 ### Key Takeaways
 
-- **Lowest Leakage vs. Highest Utility:** `PIIvot` and `PRvL` both achieve the lowest residual leakage (`14.5%`), with `PIIvot` preserving the highest text utility (`0.993`) because realistic surrogates retain sentence structure better than symbolic tokens.
-- **Strongest Contextual Decisions:** `PrivacyLens` reaches the highest contextual accuracy (`84.0%`) by explicitly auditing information-flow norms, while allowing legitimate transfers (`ALLOW`) intentionally leaves authorized text intact.
-- **Shared Detector Baseline:** All five methods use the same Hybrid Detector baseline (`Precision: 0.745`, `Recall: 0.637`, `F1: 0.687` on the baseline detector benchmark), so any difference in downstream leakage comes from how each method handles detected entities rather than differences in detection.
-
----
-
-## Application Screenshots
-
-The screenshots below are archived captures from the repository's v1.2 interface showing the core benchmark, live detection, side-by-side comparison, and results dashboard workflows:
-
-| Overview & Paradigms | Interactive Detector Test |
-| :---: | :---: |
-| ![PrivacyGuard Overview](.aistudio/artifacts/brain/fa1e4cb2-690d-40a8-ae20-e1e8ed0678e9/.tempmediaStorage/media_1793140279637_c28af1c8.png) | ![Interactive Protection Test](.aistudio/artifacts/brain/fa1e4cb2-690d-40a8-ae20-e1e8ed0678e9/.tempmediaStorage/media_1793140281246_bee760f1.png) |
-
-| Side-by-Side Method Comparison | Results Matrix & Dashboard |
-| :---: | :---: |
-| ![Side-by-Side Method Comparison](.aistudio/artifacts/brain/fa1e4cb2-690d-40a8-ae20-e1e8ed0678e9/.tempmediaStorage/media_1793140282774_56721e46.png) | ![Results Dashboard](.aistudio/artifacts/brain/fa1e4cb2-690d-40a8-ae20-e1e8ed0678e9/.tempmediaStorage/media_1793140285393_5dc2837c.png) |
+- **Lowest Leakage vs. Highest Utility:** `PIIvot` and `PRvL` both achieve the lowest residual leakage (`27.8%`), with `PIIvot` preserving the highest text utility (`0.995`) because realistic surrogates retain sentence structure better than symbolic tokens.
+- **Strongest Contextual Decisions:** `PrivacyLens` reaches the highest contextual accuracy (`82.0%`) by explicitly auditing information-flow norms, while allowing legitimate transfers (`ALLOW`) intentionally leaves authorized text intact.
+- **Shared Detector Baseline:** All five methods use the same Hybrid Detector baseline (`Precision: 0.793`, `Recall: 0.640`, `F1: 0.709` on the baseline detector benchmark), so any difference in downstream leakage comes from how each method handles detected entities rather than differences in detection.
 
 ---
 
@@ -172,7 +158,7 @@ Optional environment variables are documented in `.env.example` (`VITE_GEMINI_AP
 PrivacyGuard/
 ├── .github/workflows/deploy.yml   # GitHub Pages CI/CD deployment workflow
 ├── data/results/                  # Archived benchmark JSON artifacts and metrics
-├── dataset/                       # Dataset schema specification and conversion report
+├── dataset/                       # Dataset builder, validator, schema, and conversion report
 ├── public/404.html                # Static fallback page for GitHub Pages
 ├── src/
 │   ├── components/                # Shared UI primitives and benchmark bar charts
@@ -191,8 +177,8 @@ PrivacyGuard/
 
 ## Limitations
 
-- **Unstructured Entity Recall:** Deterministic regex rules achieve `100%` recall on structured formats like `EMAIL` and `URL_PERSONAL` in the baseline benchmark, whereas unstructured entities such as `NAME_STUDENT` (`60.8%` recall), `PHONE_NUM` (`30.0%` recall), and `USERNAME` (`20.0%` recall) remain harder to detect without context cues.
-- **Residual Leakage Upper Bound:** Redaction methods (`PIIvot`, `PRvL`) can only mask entities found by the detector; missed spans (`1 - Recall`) directly contribute to the `14.5%` residual leakage rate.
+- **Unstructured Entity Recall:** Deterministic regex rules achieve high recall on structured formats like `URL_PERSONAL` (`94.7%`) and `EMAIL` (`94.4%`) in the baseline benchmark, whereas unstructured entities such as `NAME_STUDENT` (`87.1%` recall), `STREET_ADDRESS` (`52.9%` recall), `PHONE_NUM` (`16.7%` recall), and unprefixed `USERNAME` (`0.0%` recall without `@` or `username:` anchors) remain harder to detect without context cues.
+- **Residual Leakage Upper Bound:** Redaction methods (`PIIvot`, `PRvL`) can only mask entities found by the detector; missed spans (`1 - Recall`) directly contribute to the `27.8%` residual leakage rate.
 - **Intentional Retention vs. Exposure:** `PII-Bench`, `PrivacyLens`, and `ConfAIde` intentionally retain text on query-relevant or `ALLOW`-authorized flows, which increases measured string leakage compared to unconditional masking.
 - **Sample Scope:** Default in-browser benchmark runs evaluate a 50-case stratified sample for fast interactive execution rather than all 4,434 corpus records simultaneously.
 

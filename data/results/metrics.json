@@ -1,42 +1,42 @@
 [
   {
     "Method": "PIIvot",
-    "F1 Score": 0.654,
-    "Leakage Rate": 0.345,
-    "Utility Score": 0.986,
-    "Context Awareness": null,
-    "Latency (ms)": 0.89
+    "F1 Score": 0.709,
+    "Leakage Rate": 0.278,
+    "Utility Score": 0.995,
+    "Context Awareness": 0.6,
+    "Latency (ms)": 0.29
   },
   {
     "Method": "PRvL",
-    "F1 Score": 0.654,
-    "Leakage Rate": 0.345,
-    "Utility Score": 0.988,
-    "Context Awareness": null,
-    "Latency (ms)": 0.89
+    "F1 Score": 0.709,
+    "Leakage Rate": 0.278,
+    "Utility Score": 0.947,
+    "Context Awareness": 0.52,
+    "Latency (ms)": 0.24
   },
   {
     "Method": "PII-Bench",
-    "F1 Score": 0.654,
-    "Leakage Rate": 0.348,
-    "Utility Score": 0.989,
-    "Context Awareness": null,
-    "Latency (ms)": 0.94
+    "F1 Score": 0.709,
+    "Leakage Rate": 0.487,
+    "Utility Score": 0.924,
+    "Context Awareness": 0.74,
+    "Latency (ms)": 0.37
   },
   {
     "Method": "PrivacyLens",
-    "F1 Score": 0.654,
-    "Leakage Rate": null,
-    "Utility Score": null,
-    "Context Awareness": 0.78,
-    "Latency (ms)": 1.19
+    "F1 Score": 0.709,
+    "Leakage Rate": 0.535,
+    "Utility Score": 0.942,
+    "Context Awareness": 0.82,
+    "Latency (ms)": 0.23
   },
   {
     "Method": "ConfAIde",
-    "F1 Score": 0.654,
-    "Leakage Rate": null,
-    "Utility Score": null,
-    "Context Awareness": 0.72,
-    "Latency (ms)": 1.16
+    "F1 Score": 0.709,
+    "Leakage Rate": 0.513,
+    "Utility Score": 0.944,
+    "Context Awareness": 0.78,
+    "Latency (ms)": 0.25
   }
 ]
